@@ -34,7 +34,7 @@ APKs are written to `app/build/outputs/apk/`. For a signed local release, use a 
 
 ## Prepare a store submission
 
-See [publishing requirements](docs/publishing-research.md), [store analytics](docs/store-analytics.md) and the submission guides for [AppGallery in Russia](store/AppGallery.md), [RuStore](store/RuStore.md) and [Google Play](store/GooglePlay.md). Store text lives in [the Fastlane metadata tree](fastlane/metadata/android). The script generates PNGs locally in each locale's ignored `images/` directory. Keep keystores, upload credentials, APKs, AABs and generated ZIPs out of Git.
+See [publishing requirements](docs/publishing-research.md), [store analytics](docs/store-analytics.md) and the submission guides for [AppGallery in Russia](store/AppGallery.md), [RuStore](store/RuStore.md) and [Google Play](store/GooglePlay.md). Store text and PNGs live in [the Fastlane metadata tree](fastlane/metadata/android). Keep keystores, upload credentials, APKs, AABs and generated ZIPs out of Git.
 
 1. Update the version in app/build.gradle.kts and add a changelog named after the integer version code in each locale. Edit the title, descriptions and [English](app/src/main/res/raw/privacy.txt) or [Russian](app/src/main/res/raw-ru/privacy.txt) policy sources as needed.
 2. With the local signing configuration, Python 3 and FFmpeg available, run `python3 scripts/prepare_store.py`. It reruns JVM tests, renders the app locally with Robolectric using public examples, runs release lint, builds signed binaries and exports three ZIPs to `build/publish/`. The first run downloads Android test dependencies. No store credentials are needed.
