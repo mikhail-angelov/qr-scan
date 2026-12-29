@@ -1,0 +1,1 @@
+QR Scan now follows your device language in English and Russian. Tap Privacy to read how the app handles photos, links and scan results, even when offline.

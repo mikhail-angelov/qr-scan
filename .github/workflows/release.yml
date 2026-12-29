@@ -1,0 +1,117 @@
+name: Release signed APK and AAB
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-apk
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: Test, lint and build unsigned APK and bundle
+        run: ./gradlew :app:testDebugUnitTest :app:lintRelease :app:assembleRelease :app:bundleRelease --console=plain
+
+      - name: Upload the R8 mapping
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: r8-mapping-${{ github.ref_name }}
+          path: app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: warn
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: unsigned-release
+          path: |
+            app/build/outputs/apk/release/app-release-unsigned.apk
+            app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 1
+
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      UNSIGNED: input/apk/release/app-release-unsigned.apk
+      APK: app-release.apk
+      BUNDLE: app-release.aab
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: unsigned-release
+          path: input
+
+      - name: Check package, tag and version code
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          AAPT="$ANDROID_HOME/build-tools/37.0.0/aapt2"
+          package_info() { "$AAPT" dump badging "$1" | grep '^package: '; }
+          version_code() { sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p"; }
+          info=$(package_info "$UNSIGNED")
+          [[ "$info" == "package: name='com.bconf.qrscan' "* ]] || { echo "::error::Unexpected application ID"; exit 1; }
+          version=$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" <<< "$info")
+          [[ -n "$version" && "$GITHUB_REF_NAME" == "v$version" ]] || { echo "::error::Tag does not match APK version"; exit 1; }
+          current=$(version_code <<< "$info")
+          [[ "$current" =~ ^[1-9][0-9]*$ ]] || { echo "::error::Invalid version code"; exit 1; }
+          previous=$(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName // empty')
+          if [[ -n "$previous" ]]; then
+            gh release download "$previous" -R "$GITHUB_REPOSITORY" --pattern "$APK" --dir previous
+            last=$(package_info "previous/$APK" | version_code)
+            [[ "$last" =~ ^[1-9][0-9]*$ && "$current" -gt "$last" ]] || { echo "::error::Version code must increase"; exit 1; }
+          fi
+
+      - name: Sign APK and bundle
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          STORE=$(mktemp)
+          trap 'rm -f "$STORE"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n' | base64 -d > "$STORE"
+          unset KEYSTORE_BASE64
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" sign \
+            --ks "$STORE" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
+            --out "$APK" "$UNSIGNED"
+          jarsigner -keystore "$STORE" -storepass:env KEYSTORE_PASSWORD -keypass:env KEY_PASSWORD \
+            -signedjar "$BUNDLE" "input/bundle/release/$BUNDLE" "$KEY_ALIAS"
+
+      - name: Verify signature against 2FA v1.0.15
+        run: |
+          set -euo pipefail
+          expected=7db0970fcd38217bda532563e02803e90c992910a55f2a7bc37bfb9ca9d58d01
+          "$ANDROID_HOME"/build-tools/37.0.0/apksigner verify --print-certs "$APK" | grep -F "certificate SHA-256 digest: $expected"
+          jarsigner -verify "$BUNDLE"
+          keytool -printcert -jarfile "$BUNDLE" | tr -d ':' | grep -Fi "SHA256 $expected"
+
+      - name: Publish the verified APK and AAB
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$APK" "$BUNDLE" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --title "$GITHUB_REF_NAME" --notes "Install app-release.apk on Android. The signed app-release.aab is for store submission."

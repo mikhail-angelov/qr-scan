@@ -1,0 +1,9 @@
+Point your camera at a QR or Data Matrix code to see what’s inside. For a code in a screenshot or a photo, choose the image from your library. You can scan a photo even if you have not granted camera access.
+
+Small print on a label? Move back until the image is sharp, zoom in and tap the code to focus. Tap Capture for a higher-resolution scan. The photo stays in memory and isn’t saved to your gallery. Zoom and flashlight availability depend on your phone.
+
+For supported HTTPS links, QR Scan shows the domain and full address. Check both before tapping Open link. The app doesn’t check a site’s reputation or open links automatically. You can also copy the result as text.
+
+QR Scan works on your device without internet permission. No ads, accounts, analytics or scan history. Only the photo you select is shared with the scanner. Copying sends the result to your clipboard. Opening a link passes it to another app.
+
+Available in English and Russian.

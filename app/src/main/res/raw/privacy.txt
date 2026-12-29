@@ -1,0 +1,16 @@
+QR Scan · Mikhail Angelov
+Effective December 29, 2026
+
+QR Scan reads QR and Data Matrix codes on your device. It has no internet permission. It does not collect or sell personal data, use analytics, show ads or keep a scan history.
+
+Camera and photos
+Camera access is optional. We use it only while the scanner is visible to preview and read codes. Capture processes a still image in memory without saving it to your gallery. The system picker gives QR Scan access to the photo you select, not your whole library. A cloud photo provider may download the photo you choose.
+
+Results and retention
+The app keeps the current result in memory until you scan again or the app process ends. It does not save copies of your photos or results to a database. QR Scan has no account or server records to delete.
+
+Your choices
+Copy places the result on the system clipboard. Open link sends the address to another app, which may connect to the internet. Android and the receiving app control their own copies. You can clear the clipboard, close the result or revoke camera access in Android settings.
+
+Privacy questions and requests
+Contact Mikhail Angelov at mikhail.angelov@gmail.com for support or to make a privacy request. Emails you send are used to handle your request. Please leave out photos, codes and other sensitive information.

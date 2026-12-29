@@ -1,0 +1,7 @@
+<resources>
+    <color name="ic_launcher_background">#405BFC</color>
+    <style name="Theme.QrScan" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0B1020</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+</resources>
